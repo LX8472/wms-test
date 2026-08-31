@@ -41,7 +41,7 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
             WHERE (:keyword IS NULL OR p.name LIKE %:keyword% OR p.sku LIKE %:keyword%)
               AND (:warehouseId IS NULL OR l.warehouseId = :warehouseId)
               AND (:locationCode IS NULL OR i.locationCode LIKE %:locationCode%)
-            ORDER BY i.updatedAt DESC
+            ORDER BY i.updatedAt DESC, i.id DESC
             """)
     Page<InventoryResponse> searchInventory(@Param("keyword") String keyword,
                                             @Param("warehouseId") Long warehouseId,

@@ -26,6 +26,10 @@ public final class OrderNoGenerator {
         String prefix = typePrefix + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         int seq = maxNoFinder.apply(prefix + "%")
                 .map(orderNo -> {
+                    // 防御：历史脏数据单号长度不足 3 位时按 0 处理，避免越界异常
+                    if (orderNo == null || orderNo.length() < 3) {
+                        return 0;
+                    }
                     try {
                         return Integer.parseInt(orderNo.substring(orderNo.length() - 3));
                     } catch (NumberFormatException e) {

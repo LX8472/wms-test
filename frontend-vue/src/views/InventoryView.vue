@@ -59,6 +59,7 @@ const onWarehouseChange = () => {
 
 /** 点「查询」按钮 / 回车 / 清空输入框：立即查询（不走防抖） */
 const handleSearch = () => {
+  if (debounceTimer) clearTimeout(debounceTimer) // 取消未触发的防抖，避免清空时发出重复请求
   page.value = 1
   loadInventory()
 }
