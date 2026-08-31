@@ -5,6 +5,8 @@ import com.wms.dto.ProductCreateRequest;
 import com.wms.dto.ProductResponse;
 import com.wms.dto.ProductUpdateRequest;
 import com.wms.entity.Product;
+import com.wms.repository.InboundOrderItemRepository;
+import com.wms.repository.InventoryRepository;
 import com.wms.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +26,8 @@ import java.util.stream.Collectors;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final InventoryRepository inventoryRepository;
+    private final InboundOrderItemRepository inboundOrderItemRepository;
 
     public List<ProductResponse> list(String keyword) {
         List<Product> products = productRepository.search(keyword);
@@ -67,10 +71,15 @@ public class ProductService {
 
     @Transactional
     public void delete(Long id) {
-        // ️ BUG 预埋点：没有校验该商品是否有关联库存
-        // 候选人需要在任务3中发现并修复此问题
         if (!productRepository.existsById(id)) {
             throw new BusinessException(404, "商品不存在");
+        }
+        // 修复预埋 Bug（任务3）：删除前校验关联数据，避免留下孤儿库存/单据明细
+        if (inventoryRepository.existsByProductId(id)) {
+            throw new BusinessException("该商品存在关联库存，无法删除，请先清空相关库存");
+        }
+        if (inboundOrderItemRepository.existsByProductId(id)) {
+            throw new BusinessException("该商品存在历史入库单记录，无法删除");
         }
         productRepository.deleteById(id);
         log.info("删除商品: id={}", id);

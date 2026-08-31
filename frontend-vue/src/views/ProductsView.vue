@@ -11,7 +11,7 @@
  * ️ BUG 预埋点：编辑后返回列表时页码会重置为第1页
  *   候选人需要在任务3中修复此问题
  */
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getProducts, createProduct, updateProduct, deleteProduct, type Product } from '@/api'
 
@@ -37,13 +37,23 @@ const loadProducts = async () => {
   }
 }
 
+// 搜索：新的查询条件从第 1 页开始看，避免停留在旧页码看到空白
+const handleSearch = () => {
+  currentPage.value = 1
+  loadProducts()
+}
+
 // 分页后的数据
 const pagedProducts = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value
   return products.value.slice(start, start + pageSize.value)
 })
 
-import { computed } from 'vue'
+/** 数据变化后修正页码：当前页超出总页数时回退到最后一页 */
+const clampCurrentPage = () => {
+  const maxPage = Math.max(1, Math.ceil(products.value.length / pageSize.value))
+  if (currentPage.value > maxPage) currentPage.value = maxPage
+}
 
 onMounted(loadProducts)
 
@@ -64,7 +74,8 @@ const handleEdit = (product: Product) => {
 // 提交
 const handleSubmit = async () => {
   try {
-    if (form.value.id) {
+    const isEdit = !!form.value.id
+    if (isEdit) {
       await updateProduct(form.value.id, { name: form.value.name, unit: form.value.unit })
       ElMessage.success('更新成功')
     } else {
@@ -72,9 +83,14 @@ const handleSubmit = async () => {
       ElMessage.success('创建成功')
     }
     dialogVisible.value = false
-    // ️ BUG: 编辑后不保留当前页码
-    currentPage.value = 1
     await loadProducts()
+    if (isEdit) {
+      // 修复预埋 Bug（任务3）：编辑后保留当前页码（原来强制跳回第 1 页）
+      clampCurrentPage()
+    } else {
+      // 新增：新商品按 id 排在列表末尾，跳到最后一页让用户能看到它
+      currentPage.value = Math.max(1, Math.ceil(products.value.length / pageSize.value))
+    }
   } catch (e: any) {
     ElMessage.error(e.response?.data?.message || '操作失败')
   }
@@ -87,6 +103,8 @@ const handleDelete = async (id: number) => {
     await deleteProduct(id)
     ElMessage.success('删除成功')
     await loadProducts()
+    // 删除后当前页可能越界（如删掉某页最后一条），回退到最后一页
+    clampCurrentPage()
   } catch {
     // 取消
   }
@@ -98,8 +116,8 @@ const handleDelete = async (id: number) => {
     <!-- 搜索栏 -->
     <div style="display: flex; gap: 12px; margin-bottom: 16px">
       <el-input v-model="keyword" placeholder="搜索商品名称/SKU..." style="width: 300px" clearable
-        @keyup.enter="loadProducts" @clear="loadProducts" />
-      <el-button type="primary" @click="loadProducts">搜索</el-button>
+        @keyup.enter="handleSearch" @clear="handleSearch" />
+      <el-button type="primary" @click="handleSearch">搜索</el-button>
       <el-button type="success" @click="handleAdd">新增商品</el-button>
     </div>
 
