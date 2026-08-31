@@ -11,6 +11,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getInventory, getWarehouses, type InventoryItem, type Warehouse } from '@/api'
+import { isLowStock, formatDate } from '@/utils/inventory'
 
 const keyword = ref('')
 const warehouseId = ref<number | undefined>()
@@ -65,16 +66,13 @@ const handleSearch = () => {
 /** 翻页：直接按新页码重新请求 */
 const handlePageChange = () => loadInventory()
 
-/** 低库存行红色高亮：库存数量 < 10 时整行标红加粗 */
+/** 低库存行红色高亮：判定逻辑在 utils/inventory.ts（isLowStock，有单测覆盖） */
 const getRowStyle = ({ row }: { row: InventoryItem }) => {
-  if (row.quantity < 10) {
+  if (isLowStock(row.quantity)) {
     return { color: '#f56c6c', fontWeight: 'bold' }
   }
   return {}
 }
-
-/** 时间格式化：后端 ISO 格式（2026-08-31T21:03:06.152528）→ YYYY-MM-DD HH:mm:ss */
-const formatDate = (s: string) => (s ? s.replace('T', ' ').slice(0, 19) : '-')
 
 onMounted(async () => {
   const whRes = await getWarehouses()   // 加载仓库下拉选项
