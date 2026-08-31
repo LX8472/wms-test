@@ -4,7 +4,10 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "locations")
+@Table(name = "locations", indexes = {
+    // 按仓库查库位是高频操作（库存查询的 warehouseId 筛选），建索引（任务2）
+    @Index(name = "idx_locations_warehouse_id", columnList = "warehouse_id")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

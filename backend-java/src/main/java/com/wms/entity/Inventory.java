@@ -12,6 +12,9 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "inventory", uniqueConstraints = {
     @UniqueConstraint(columnNames = {"product_id", "location_code"})
+}, indexes = {
+    // 库存查询按库位编码 JOIN/筛选，单独建索引避免全表扫描（任务2）
+    @Index(name = "idx_inventory_location_code", columnList = "location_code")
 })
 @Data
 @NoArgsConstructor
