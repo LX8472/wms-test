@@ -5,6 +5,7 @@ import com.wms.entity.Inventory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -46,4 +47,23 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
                                             @Param("warehouseId") Long warehouseId,
                                             @Param("locationCode") String locationCode,
                                             Pageable pageable);
+
+    /**
+     * 原子扣减库存（选做A 防超卖核心）：
+     * 一条 UPDATE 把「检查库存充足」和「扣减」合并为单次原子操作，
+     * 依赖数据库行锁串行化并发请求，任何并发下都不会扣成负数。
+     * 相比 SELECT + 内存计算 + UPDATE（read-modify-write 竞态）和
+     * 乐观锁（高并发下大量重试），原子 UPDATE 最简单且无竞态窗口。
+     *
+     * 注意：批量 UPDATE 绕过 JPA 实体生命周期，@PreUpdate 不会触发，
+     * 所以 updatedAt 需在 SQL 里显式更新为 CURRENT_TIMESTAMP。
+     *
+     * @return 受影响行数：1 = 扣减成功；0 = 无库存记录或数量不足
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Inventory i SET i.quantity = i.quantity - :quantity, i.updatedAt = CURRENT_TIMESTAMP " +
+           "WHERE i.productId = :productId AND i.locationCode = :locationCode AND i.quantity >= :quantity")
+    int deductStock(@Param("productId") Long productId,
+                    @Param("locationCode") String locationCode,
+                    @Param("quantity") int quantity);
 }

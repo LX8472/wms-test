@@ -1,6 +1,7 @@
 package com.wms.service;
 
 import com.wms.common.BusinessException;
+import com.wms.common.OrderNoGenerator;
 import com.wms.common.PageResult;
 import com.wms.dto.InboundItemRequest;
 import com.wms.dto.InboundOrderCreateRequest;
@@ -22,8 +23,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -123,23 +122,10 @@ public class InventoryService {
     }
 
     /**
-     * 生成入库单号 IN-YYYYMMDD-XXX：
-     * 查询当天最大单号，序号 +1。
-     * order_no 有数据库唯一约束兜底：极端并发下若两个事务算出相同序号，
-     * 后提交者会因约束冲突回滚（单机演示环境足够，生产可改用序列表/发号器）
+     * 生成入库单号：IN-YYYYMMDD-XXX（逻辑抽取到 OrderNoGenerator 与出库单共用）
      */
     private String generateOrderNo() {
-        String prefix = "IN-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        int seq = inboundOrderRepository.findMaxOrderNoWithPrefix(prefix + "%")
-                .map(orderNo -> {
-                    try {
-                        return Integer.parseInt(orderNo.substring(orderNo.length() - 3));
-                    } catch (NumberFormatException e) {
-                        return 0;
-                    }
-                })
-                .orElse(0) + 1;
-        return prefix + "-" + String.format("%03d", seq);
+        return OrderNoGenerator.generate("IN-", inboundOrderRepository::findMaxOrderNoWithPrefix);
     }
 
     /**

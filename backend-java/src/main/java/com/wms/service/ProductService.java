@@ -7,6 +7,7 @@ import com.wms.dto.ProductUpdateRequest;
 import com.wms.entity.Product;
 import com.wms.repository.InboundOrderItemRepository;
 import com.wms.repository.InventoryRepository;
+import com.wms.repository.OutboundOrderItemRepository;
 import com.wms.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +29,7 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final InventoryRepository inventoryRepository;
     private final InboundOrderItemRepository inboundOrderItemRepository;
+    private final OutboundOrderItemRepository outboundOrderItemRepository;
 
     public List<ProductResponse> list(String keyword) {
         List<Product> products = productRepository.search(keyword);
@@ -80,6 +82,9 @@ public class ProductService {
         }
         if (inboundOrderItemRepository.existsByProductId(id)) {
             throw new BusinessException("该商品存在历史入库单记录，无法删除");
+        }
+        if (outboundOrderItemRepository.existsByProductId(id)) {
+            throw new BusinessException("该商品存在历史出库单记录，无法删除");
         }
         productRepository.deleteById(id);
         log.info("删除商品: id={}", id);

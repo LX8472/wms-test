@@ -105,3 +105,37 @@ export const createInboundOrder = (data: {
     '/inbound-orders',
     data
   )
+
+
+// ============ 出库单（选做A） ============
+
+export interface OutboundItemRequest {
+  productId: number
+  quantity: number
+  locationCode: string
+}
+
+export interface OutboundOrderItemResponse {
+  productId: number
+  productName: string
+  quantity: number
+  locationCode: string
+}
+
+export interface OutboundOrderResponse {
+  id: number
+  orderNo: string
+  customerName: string
+  status: string
+  items: OutboundOrderItemResponse[]
+  createdAt: string
+}
+
+export const createOutboundOrder = (data: {
+  customerName: string
+  items: OutboundItemRequest[]
+}) =>
+  api.post<any, { code: number; message: string; data: OutboundOrderResponse }>(
+    '/outbound-orders',
+    data
+  )
