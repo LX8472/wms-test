@@ -19,6 +19,7 @@ public class DataInitializer implements CommandLineRunner {
     private final WarehouseRepository warehouseRepository;
     private final LocationRepository locationRepository;
     private final InventoryRepository inventoryRepository;
+    private final SupplierRepository supplierRepository;
 
     @Override
     public void run(String... args) {
@@ -53,8 +54,14 @@ public class DataInitializer implements CommandLineRunner {
         inventoryRepository.save(Inventory.builder().productId(p3.getId()).locationCode(loc2.getCode()).quantity(5).build());
         inventoryRepository.save(Inventory.builder().productId(p4.getId()).locationCode(loc1.getCode()).quantity(8).build());
 
-        log.info("示例数据初始化完成: {} 商品, {} 仓库, {} 库位, {} 库存记录",
+        // 供应商（供应商管理功能）
+        supplierRepository.save(Supplier.builder().name("华强电子有限公司").contact("张伟").phone("13800138000").email("zhangwei@hq-elec.com").address("深圳市福田区").build());
+        supplierRepository.save(Supplier.builder().name("广达五金配件厂").contact("李娜").phone("13900139000").email("lina@gd-hardware.com").address("广州市白云区").build());
+        supplierRepository.save(Supplier.builder().name("中远包装材料").contact("王强").phone("13700137000").address("佛山市顺德区").build());
+
+        log.info("示例数据初始化完成: {} 商品, {} 仓库, {} 库位, {} 库存记录, {} 供应商",
                 productRepository.count(), warehouseRepository.count(),
-                locationRepository.count(), inventoryRepository.count());
+                locationRepository.count(), inventoryRepository.count(),
+                supplierRepository.count());
     }
 }

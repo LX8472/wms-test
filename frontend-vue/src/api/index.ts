@@ -139,3 +139,40 @@ export const createOutboundOrder = (data: {
     '/outbound-orders',
     data
   )
+
+
+// ============ 供应商管理 ============
+
+export interface Supplier {
+  id: number
+  name: string
+  contact?: string
+  phone?: string
+  email?: string
+  address?: string
+  remark?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+export const getSuppliers = (params: {
+  keyword?: string
+  page?: number
+  pageSize?: number
+}) =>
+  api.get<any, { code: number; data: { list: Supplier[]; total: number; page: number; pageSize: number } }>(
+    '/suppliers',
+    { params }
+  )
+
+export const getSupplier = (id: number) =>
+  api.get<any, { code: number; data: Supplier }>(`/suppliers/${id}`)
+
+export const createSupplier = (data: Omit<Supplier, 'id' | 'createdAt' | 'updatedAt'>) =>
+  api.post('/suppliers', data)
+
+export const updateSupplier = (id: number, data: Omit<Supplier, 'id' | 'createdAt' | 'updatedAt'>) =>
+  api.put(`/suppliers/${id}`, data)
+
+export const deleteSupplier = (id: number) =>
+  api.delete(`/suppliers/${id}`)

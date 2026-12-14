@@ -13,6 +13,11 @@ const router = createRouter({
       component: () => import('@/views/ProductsView.vue'),
     },
     {
+      path: '/suppliers',
+      name: 'Suppliers',
+      component: () => import('@/views/SupplierView.vue'),
+    },
+    {
       path: '/inventory',
       name: 'Inventory',
       component: () => import('@/views/InventoryView.vue'),
